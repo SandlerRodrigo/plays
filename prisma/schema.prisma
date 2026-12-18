@@ -1,0 +1,71 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Tenant {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  createdAt DateTime @default(now())
+  plays     Play[]
+}
+
+model Play {
+  id             String   @id @default(cuid())
+  tenantId       String
+  tenant         Tenant   @relation(fields: [tenantId], references: [id])
+  slug           String
+  title          String
+  pricePerPerson Int?
+  whatsappGroup  String?
+  capacity       Int
+  endTime        Int
+  createdAt      DateTime @default(now())
+  courts         Court[]
+  participants   Participant[]
+
+  @@unique([tenantId, slug])
+}
+
+model Court {
+  id            String @id @default(cuid())
+  playId        String
+  play          Play   @relation(fields: [playId], references: [id])
+  name          String
+  availableFrom Int
+  order         Int    @default(0)
+}
+
+model Submission {
+  id           String        @id @default(cuid())
+  token        String        @unique
+  createdAt    DateTime      @default(now())
+  participants Participant[]
+}
+
+enum ParticipantStatus {
+  CONFIRMED
+  WAITLIST
+  CANCELED
+}
+
+model Participant {
+  id           String            @id @default(cuid())
+  submissionId String
+  submission   Submission        @relation(fields: [submissionId], references: [id])
+  playId       String
+  play         Play              @relation(fields: [playId], references: [id])
+  name         String
+  arrivalTime  String
+  status       ParticipantStatus
+  createdAt    DateTime          @default(now())
+  canceledAt   DateTime?
+}
